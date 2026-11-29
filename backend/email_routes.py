@@ -1,10 +1,8 @@
 
 import os
-import asyncio
-import smtplib
 import logging
+import httpx
 
-from email.message import EmailMessage
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import List
@@ -22,31 +20,42 @@ class EmailReminderRequest(BaseModel):
     message: str
 
 
-def send_one_email(receiver, subject, body):
-    sender = os.getenv("SMTP_EMAIL")
-    password = os.getenv("SMTP_APP_PASSWORD")
+async def send_one_email(receiver, subject, message):
+    script_url = os.getenv("GOOGLE_SCRIPT_URL")
+    secret = os.getenv("GOOGLE_SCRIPT_SECRET")
 
-    email = EmailMessage()
-    email["From"] = sender
-    email["To"] = receiver
-    email["Subject"] = subject
-    email.set_content(body)
+    if not script_url or not secret:
+        raise Exception("Google email service is not configured.")
 
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-        server.login(sender, password)
-        server.send_message(email)
+    async with httpx.AsyncClient(
+        timeout=30,
+        follow_redirects=True
+    ) as client:
+
+        response = await client.post(
+            script_url,
+            json={
+                "token": secret,
+                "to": receiver,
+                "subject": subject,
+                "message": message
+            }
+        )
+
+        response.raise_for_status()
+        result = response.json()
+
+        if not result.get("success"):
+            raise Exception("Google email service rejected the request.")
 
 
 @router.post("/send-reminders")
 async def send_email_reminders(body: EmailReminderRequest):
 
-    sender = os.getenv("SMTP_EMAIL")
-    password = os.getenv("SMTP_APP_PASSWORD")
-
-    if not sender or not password:
+    if not os.getenv("GOOGLE_SCRIPT_URL") or not os.getenv("GOOGLE_SCRIPT_SECRET"):
         raise HTTPException(
             status_code=500,
-            detail="Gmail SMTP credentials are not configured."
+            detail="Google email service is not configured."
         )
 
     event = await events_col.find_one({"id": body.eventId})
@@ -84,8 +93,7 @@ async def send_email_reminders(body: EmailReminderRequest):
             continue
 
         try:
-            await asyncio.to_thread(
-                send_one_email,
+            await send_one_email(
                 receiver,
                 body.subject,
                 body.message
@@ -105,7 +113,7 @@ async def send_email_reminders(body: EmailReminderRequest):
                 "name": guest.get("name", "Guest"),
                 "email": receiver,
                 "status": "failed",
-                "message": "Email could not be sent"
+                "message": "Email could not be sent. Check Google Apps Script configuration."
             })
 
     return {
