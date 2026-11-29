@@ -1,4 +1,4 @@
-const API = "http://127.0.0.1:8000";
+const API = "https://eventorbit-backend-wdfp.onrender.com";
 
 let events = [];
 let currentStep = 1;
