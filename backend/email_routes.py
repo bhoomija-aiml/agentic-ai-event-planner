@@ -1,10 +1,8 @@
 
 import os
-import asyncio
-import smtplib
 import logging
+import httpx
 
-from email.message import EmailMessage
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import List
@@ -14,6 +12,8 @@ from database import events_col, guests_col
 router = APIRouter(prefix="/api/email", tags=["Email"])
 logger = logging.getLogger(__name__)
 
+RESEND_URL = "https://api.resend.com/emails"
+
 
 class EmailReminderRequest(BaseModel):
     eventId: str
@@ -22,31 +22,39 @@ class EmailReminderRequest(BaseModel):
     message: str
 
 
-def send_one_email(receiver, subject, body):
-    sender = os.getenv("SMTP_EMAIL")
-    password = os.getenv("SMTP_APP_PASSWORD")
+async def send_one_email(receiver, subject, body):
+    api_key = os.getenv("RESEND_API_KEY")
 
-    email = EmailMessage()
-    email["From"] = sender
-    email["To"] = receiver
-    email["Subject"] = subject
-    email.set_content(body)
+    if not api_key:
+        raise Exception("Resend API key is not configured.")
 
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-        server.login(sender, password)
-        server.send_message(email)
+    payload = {
+        "from": "EventOrbit <onboarding@resend.dev>",
+        "to": [receiver],
+        "subject": subject,
+        "text": body
+    }
+
+    async with httpx.AsyncClient(timeout=30) as client:
+        response = await client.post(
+            RESEND_URL,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json"
+            },
+            json=payload
+        )
+
+        response.raise_for_status()
 
 
 @router.post("/send-reminders")
 async def send_email_reminders(body: EmailReminderRequest):
 
-    sender = os.getenv("SMTP_EMAIL")
-    password = os.getenv("SMTP_APP_PASSWORD")
-
-    if not sender or not password:
+    if not os.getenv("RESEND_API_KEY"):
         raise HTTPException(
             status_code=500,
-            detail="Gmail SMTP credentials are not configured."
+            detail="Resend API key is not configured."
         )
 
     event = await events_col.find_one({"id": body.eventId})
@@ -84,8 +92,7 @@ async def send_email_reminders(body: EmailReminderRequest):
             continue
 
         try:
-            await asyncio.to_thread(
-                send_one_email,
+            await send_one_email(
                 receiver,
                 body.subject,
                 body.message
@@ -105,7 +112,7 @@ async def send_email_reminders(body: EmailReminderRequest):
                 "name": guest.get("name", "Guest"),
                 "email": receiver,
                 "status": "failed",
-                "message": "Email could not be sent"
+                "message": "Email could not be sent. Check Resend configuration."
             })
 
     return {
