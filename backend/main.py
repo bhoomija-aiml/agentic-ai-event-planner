@@ -1,89 +1,97 @@
 
-from fastapi import FastAPI, HTTPException
-from bson import ObjectId
-from database import events_collection, db
+import os
+import logging
+from contextlib import asynccontextmanager
 
-app = FastAPI(title="AI Event Planner")
+from dotenv import load_dotenv
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from database import ping_db
+
+from event_routes import router as event_router
+from guest_routes import router as guest_router
+from expense_routes import router as expense_router
+from ai_routes import router as ai_router
+from email_routes import router as email_router
 
 
-@app.get("/")
-def home():
-    return {"message": "Event Planner API is running"}
+
+load_dotenv()
+
+logging.basicConfig(level=logging.INFO)
+
+logger = logging.getLogger(__name__)
 
 
-@app.get("/db-check")
-def db_check():
+# Start and stop the application
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    logger.info("Starting EventOrbit backend...")
+
     try:
-        db.command("ping")
-        return {"database": "connected"}
+        await ping_db()
+        logger.info("MongoDB connection successful")
+
     except Exception:
-        return {"database": "disconnected"}
+        logger.exception("MongoDB connection failed")
+        raise
+
+    yield
+
+    logger.info("EventOrbit backend stopped")
 
 
-@app.post("/events")
-def create_event(event: dict):
-    result = events_collection.insert_one(event)
+# Create FastAPI application
+app = FastAPI(
+    title="EventOrbit API",
+    description="Agentic AI Event Planner and Coordinator",
+    version="2.0.0",
+    lifespan=lifespan
+)
+
+
+# Configure frontend access
+origins = os.getenv(
+    "FRONTEND_ORIGINS",
+    "http://localhost:5500,http://127.0.0.1:5500"
+).split(",")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[origin.strip() for origin in origins],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"]
+)
+
+
+# Connect all API routes
+app.include_router(event_router)
+app.include_router(guest_router)
+app.include_router(expense_router)
+app.include_router(ai_router)
+app.include_router(email_router)
+
+
+
+# Health check
+@app.get("/health")
+async def health_check():
 
     return {
-        "message": "Event created",
-        "event_id": str(result.inserted_id)
+        "status": "running",
+        "application": "EventOrbit",
+        "version": "2.0.0"
     }
 
 
-@app.get("/events")
-def get_events():
-    events = list(events_collection.find())
+# Root endpoint
+@app.get("/")
+async def home():
 
-    for event in events:
-        event["_id"] = str(event["_id"])
-
-    return events
-
-
-@app.get("/events/{event_id}")
-def get_event(event_id: str):
-    if not ObjectId.is_valid(event_id):
-        raise HTTPException(status_code=400, detail="Invalid event ID")
-
-    event = events_collection.find_one(
-        {"_id": ObjectId(event_id)}
-    )
-
-    if not event:
-        raise HTTPException(status_code=404, detail="Event not found")
-
-    event["_id"] = str(event["_id"])
-    return event
-
-
-@app.put("/events/{event_id}")
-def update_event(event_id: str, data: dict):
-    if not ObjectId.is_valid(event_id):
-        raise HTTPException(status_code=400, detail="Invalid event ID")
-
-    data.pop("_id", None)
-
-    result = events_collection.update_one(
-        {"_id": ObjectId(event_id)},
-        {"$set": data}
-    )
-
-    if result.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Event not found")
-
-    return {"message": "Event updated"}
-
-
-@app.delete("/events/{event_id}")
-def delete_event(event_id: str):
-    if not ObjectId.is_valid(event_id):
-        raise HTTPException(status_code=400, detail="Invalid event ID")
-
-    result = events_collection.delete_one(
-        {"_id": ObjectId(event_id)}
-    )
-
-    if result.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Event not found")
-
-    return {"message": "Event deleted"}
+    return {
+        "message": "Welcome to EventOrbit API",
+        "docs": "/docs"
+    }

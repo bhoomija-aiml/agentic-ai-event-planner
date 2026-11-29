@@ -1,36 +1,35 @@
 
 import os
-from pymongo import MongoClient
+
 from dotenv import load_dotenv
+from motor.motor_asyncio import AsyncIOMotorClient
 
 load_dotenv()
 
-MONGO_URI = os.getenv("MONGO_URI")
-DATABASE_NAME = os.getenv("DATABASE_NAME", "event_planner")
+MONGO_URI = os.getenv("MONGODB_URI") or os.getenv("MONGO_URI")
+DATABASE_NAME = os.getenv("DATABASE_NAME", "eventorbit")
 
 if not MONGO_URI:
-    raise ValueError("MONGO_URI is missing. Check your .env file.")
+    raise ValueError("MongoDB connection URI is missing from .env")
 
-client = MongoClient(
+client = AsyncIOMotorClient(
     MONGO_URI,
     serverSelectionTimeoutMS=10000
 )
 
 db = client[DATABASE_NAME]
 
-# Collections
-events_collection = db["events"]
-venues_collection = db["venues"]
-vendors_collection = db["vendors"]
-guests_collection = db["guests"]
-budgets_collection = db["budgets"]
+# Database collections
+events_col = db["events"]
+guests_col = db["guests"]
+expenses_col = db["expenses"]
+ai_plans_col = db["ai_plans"]
 
 
-# Check MongoDB connection
-def check_database_connection():
-    try:
-        client.admin.command("ping")
-        return True
-    except Exception as e:
-        print("Database connection error:", e)
-        return False
+async def ping_db():
+    await client.admin.command("ping")
+    return True
+
+
+async def close_db():
+    client.close()
