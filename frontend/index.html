@@ -1,170 +1,327 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EventOrbit | Event Planner</title>
+    <meta name="description" content="EventOrbit - Agentic AI Event Planner">
+    <title>EventOrbit | AI Event Planner</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <div class="app-container">
+<div id="toast-container" class="toast-container"></div>
 
-        <!-- Sidebar -->
-        <aside class="sidebar">
+<div class="app-container">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
             <h2 class="logo">Event<span>Orbit</span></h2>
+            <p class="logo-tagline">PLAN · ORGANISE · CELEBRATE</p>
+        </div>
 
-            <nav>
-                <a href="#" class="nav-link active">Dashboard</a>
-                <a href="#create-event" class="nav-link">Create Event</a>
-                <a href="#my-events" class="nav-link">My Events</a>
-                <a href="#ai-planner" class="nav-link">AI Planner</a>
-            </nav>
+        <nav class="sidebar-nav">
+            <a href="#" class="nav-link active" data-tab="dashboard"><i class="fas fa-chart-line nav-icon"></i><span>Dashboard</span></a>
+            <a href="#" class="nav-link" data-tab="create-event"><i class="fas fa-circle-plus nav-icon"></i><span>Create Event</span></a>
+            <a href="#" class="nav-link" data-tab="my-events"><i class="fas fa-calendar-days nav-icon"></i><span>My Events</span></a>
+            <a href="#" class="nav-link" data-tab="ai-planner"><i class="fas fa-robot nav-icon"></i><span>AI Planner</span><span class="nav-badge">AI</span></a>
+            <a href="#" class="nav-link" data-tab="guests"><i class="fas fa-users nav-icon"></i><span>Guests</span></a>
+            <a href="#" class="nav-link" data-tab="budget"><i class="fas fa-wallet nav-icon"></i><span>Budget</span></a>
+            <a href="#" class="nav-link" data-tab="analytics"><i class="fas fa-chart-bar nav-icon"></i><span>Analytics</span></a>
+        </nav>
 
-            <div class="sidebar-bottom">
-                <p>EventOrbit</p>
-                <small>Smart Event Management</small>
+        <div class="sidebar-bottom">
+            <div class="ai-status" id="ai-status">
+                <span class="ai-status-dot" id="ai-status-dot"></span>
+                <span id="ai-status-text">AI Agent Ready</span>
             </div>
-        </aside>
+            <p class="sidebar-brand">EventOrbit v2.0</p>
+            <small>Powered by Groq AI</small>
+        </div>
+    </aside>
 
-        <!-- Main Content -->
-        <main class="main-content">
+    <main class="main-content">
 
+        <!-- Dashboard -->
+        <section id="panel-dashboard" class="panel active">
             <header class="topbar">
-                <div>
+                <div class="topbar-left">
                     <h1>Dashboard</h1>
                     <p>Welcome back! Let's plan something amazing.</p>
                 </div>
-                <div class="profile">B</div>
+                <div class="topbar-right">
+                    <button class="btn-icon" data-tab="create-event" title="Create Event"><i class="fas fa-plus"></i></button>
+                    <div class="profile" title="User Profile">B</div>
+                </div>
             </header>
 
-            <!-- Statistics -->
-            <section class="stats-container">
-                <div class="stat-card">
-                    <p>Total Events</p>
-                    <h2 id="totalEvents">0</h2>
-                </div>
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-icon"><i class="fas fa-calendar-check"></i></div><div class="stat-info"><p class="stat-label">Total Events</p><h2 class="stat-value" id="stat-val-total">0</h2></div></div>
+                <div class="stat-card"><div class="stat-icon upcoming"><i class="fas fa-clock"></i></div><div class="stat-info"><p class="stat-label">Upcoming Events</p><h2 class="stat-value" id="stat-val-upcoming">0</h2></div></div>
+                <div class="stat-card"><div class="stat-icon guests"><i class="fas fa-users"></i></div><div class="stat-info"><p class="stat-label">Total Guests</p><h2 class="stat-value" id="stat-val-guests">0</h2></div></div>
+                <div class="stat-card"><div class="stat-icon budget"><i class="fas fa-coins"></i></div><div class="stat-info"><p class="stat-label">Total Budget</p><h2 class="stat-value" id="stat-val-budget">₹0</h2></div></div>
+            </div>
 
-                <div class="stat-card">
-                    <p>Upcoming Events</p>
-                    <h2 id="upcomingEvents">0</h2>
-                </div>
-
-                <div class="stat-card">
-                    <p>Total Budget</p>
-                    <h2 id="totalBudget">₹0</h2>
-                </div>
-            </section>
-
-            <!-- Create Event -->
-            <section class="content-card" id="create-event">
-                <div class="section-heading">
-                    <div>
-                        <h2>Create New Event</h2>
-                        <p>Enter your event details below.</p>
+            <div class="dashboard-grid">
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-calendar-days"></i> Upcoming Events</h3>
+                        <a href="#" class="card-link" data-tab="my-events">View all →</a>
+                    </div>
+                    <div id="dash-upcoming-list" class="dash-upcoming-list">
+                        <div class="empty-state"><i class="fas fa-calendar-xmark"></i><p>No upcoming events</p></div>
                     </div>
                 </div>
+                <div class="dashboard-card">
+                    <div class="card-header"><h3><i class="fas fa-robot"></i> AI Activity Feed</h3><span class="live-badge">LIVE</span></div>
+                    <div id="activity-feed" class="activity-feed">
+                        <div class="activity-item"><span class="activity-dot info"></span><span class="activity-text">EventOrbit AI is ready to assist you.</span><span class="activity-time">Now</span></div>
+                    </div>
+                </div>
+            </div>
 
-                <form id="eventForm">
+            <div class="quick-actions">
+                <button class="btn-primary" data-tab="create-event"><i class="fas fa-plus"></i> Create New Event</button>
+                <button class="btn-secondary" data-tab="ai-planner"><i class="fas fa-robot"></i> Run AI Planner</button>
+                <button class="btn-secondary" data-tab="budget"><i class="fas fa-wallet"></i> Track Budget</button>
+            </div>
+        </section>
 
+        <!-- Create Event -->
+        <section id="panel-create-event" class="panel">
+            <header class="topbar"><div class="topbar-left"><h1>Create Event</h1><p>Fill in the details to create your new event.</p></div></header>
+
+            <div class="wizard-progress">
+                <div class="wizard-step active" data-step="1"><div class="step-circle">1</div><span>Event Details</span></div>
+                <div class="wizard-line"></div>
+                <div class="wizard-step" data-step="2"><div class="step-circle">2</div><span>Scale &amp; Budget</span></div>
+                <div class="wizard-line"></div>
+                <div class="wizard-step" data-step="3"><div class="step-circle">3</div><span>AI Setup</span></div>
+            </div>
+
+            <div class="wizard-panel active" id="wizard-step-1">
+                <div class="content-card">
+                    <div class="section-heading"><div><h2>Event Details</h2><p>Tell us about your event.</p></div></div>
                     <div class="form-grid">
-
-                        <div class="form-group">
-                            <label for="eventName">Event Name</label>
-                            <input type="text" id="eventName"
-                                placeholder="Enter event name" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="eventType">Event Type</label>
-                            <select id="eventType" required>
-                                <option value="">Select event type</option>
-                                <option>Birthday</option>
-                                <option>Wedding</option>
-                                <option>Corporate Event</option>
-                                <option>College Event</option>
-                                <option>Conference</option>
-                                <option>Other</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="eventDate">Event Date</label>
-                            <input type="date" id="eventDate" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="eventLocation">Location</label>
-                            <input type="text" id="eventLocation"
-                                placeholder="Enter event location" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="attendees">Expected Guests</label>
-                            <input type="number" id="attendees"
-                                min="1" placeholder="Number of guests" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="eventBudget">Estimated Budget (₹)</label>
-                            <input type="number" id="eventBudget"
-                                min="0" placeholder="Enter your budget" required>
-                        </div>
-
+                        <div class="form-group"><label for="ev-name">Event Name *</label><input type="text" id="ev-name" placeholder="e.g. Annual Tech Summit 2026" required></div>
+                        <div class="form-group"><label for="ev-type">Event Type *</label><select id="ev-type" required><option value="">Select event type</option><option>Birthday Party</option><option>Wedding</option><option>Corporate Event</option><option>Conference</option><option>Product Launch</option><option>Gala Dinner</option><option>College Event</option><option>Workshop</option><option>Other</option></select></div>
+                        <div class="form-group"><label for="ev-date">Event Date *</label><input type="date" id="ev-date" required></div>
+                        <div class="form-group"><label for="ev-time">Event Time</label><input type="time" id="ev-time" value="18:00"></div>
+                        <div class="form-group"><label for="ev-location">Location *</label><input type="text" id="ev-location" placeholder="e.g. Mumbai, Maharashtra" required></div>
+                        <div class="form-group form-full"><label for="ev-desc">Description</label><textarea id="ev-desc" placeholder="Describe your event goals and requirements..."></textarea></div>
                     </div>
+                    <div class="wizard-actions"><button class="btn-primary" id="wizard-next-1">Next: Scale &amp; Budget <i class="fas fa-arrow-right"></i></button></div>
+                </div>
+            </div>
 
-                    <button type="submit" class="primary-btn">
-                        + Create Event
-                    </button>
-
-                </form>
-            </section>
-
-            <!-- Event List -->
-            <section class="content-card" id="my-events">
-                <div class="section-heading">
-                    <div>
-                        <h2>My Events</h2>
-                        <p>Manage your planned events.</p>
+            <div class="wizard-panel" id="wizard-step-2">
+                <div class="content-card">
+                    <div class="section-heading"><div><h2>Scale &amp; Budget</h2><p>Define the size and financial scope.</p></div></div>
+                    <div class="form-grid">
+                        <div class="form-group"><label for="ev-guests">Expected Guests *</label><input type="number" id="ev-guests" min="1" required placeholder="Number of guests"></div>
+                        <div class="form-group"><label for="ev-budget">Total Budget (₹) *</label><input type="number" id="ev-budget" min="0" required placeholder="Enter total budget"></div>
+                        <div class="form-group form-full">
+                            <label>Budget Priority</label>
+                            <div class="radio-group">
+                                <label class="radio-label"><input type="radio" name="priority" value="venue"> Venue-focused</label>
+                                <label class="radio-label"><input type="radio" name="priority" value="catering"> Catering-focused</label>
+                                <label class="radio-label"><input type="radio" name="priority" value="balanced" checked> Balanced</label>
+                                <label class="radio-label"><input type="radio" name="priority" value="experience"> Experience-focused</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="wizard-actions">
+                        <button class="btn-ghost" id="wizard-back-2"><i class="fas fa-arrow-left"></i> Back</button>
+                        <button class="btn-primary" id="wizard-next-2">Next: AI Setup <i class="fas fa-arrow-right"></i></button>
                     </div>
                 </div>
+            </div>
 
-                <div id="eventList" class="event-list">
-                    <p class="empty-message">
-                        No events created yet. Start by creating your first event!
-                    </p>
+            <div class="wizard-panel" id="wizard-step-3">
+                <div class="content-card">
+                    <div class="section-heading"><div><h2>AI Agent Configuration</h2><p>Choose which agents will help manage your event.</p></div></div>
+                    <div class="agent-toggles">
+                        <label class="agent-toggle active" id="atog-venue"><input type="checkbox" id="agent-venue" checked><div class="agent-toggle-inner"><div class="agent-toggle-icon"><i class="fas fa-building"></i></div><div><strong>Venue Scout</strong><span>Finds and recommends suitable venues</span></div></div></label>
+                        <label class="agent-toggle active" id="atog-vendor"><input type="checkbox" id="agent-vendor" checked><div class="agent-toggle-inner"><div class="agent-toggle-icon"><i class="fas fa-handshake"></i></div><div><strong>Vendor Negotiator</strong><span>Compares vendors and drafts messages</span></div></div></label>
+                        <label class="agent-toggle active" id="atog-budget"><input type="checkbox" id="agent-budget" checked><div class="agent-toggle-inner"><div class="agent-toggle-icon"><i class="fas fa-coins"></i></div><div><strong>Budget Optimizer</strong><span>Plans and tracks event spending</span></div></div></label>
+                        <label class="agent-toggle active" id="atog-comms"><input type="checkbox" id="agent-comms" checked><div class="agent-toggle-inner"><div class="agent-toggle-icon"><i class="fas fa-envelope"></i></div><div><strong>Guest Comms</strong><span>Drafts invitations and reminders</span></div></div></label>
+                        <label class="agent-toggle active agent-toggle-wide" id="atog-tasks"><input type="checkbox" id="agent-tasks" checked><div class="agent-toggle-inner"><div class="agent-toggle-icon"><i class="fas fa-list-check"></i></div><div><strong>Task Coordinator</strong><span>Creates an event task checklist</span></div></div></label>
+                    </div>
+                    <div class="wizard-actions">
+                        <button class="btn-ghost" id="wizard-back-3"><i class="fas fa-arrow-left"></i> Back</button>
+                        <button class="btn-primary btn-gold" id="wizard-submit"><i class="fas fa-wand-magic-sparkles"></i> Create Event &amp; Launch AI</button>
+                    </div>
                 </div>
-            </section>
+            </div>
+        </section>
 
-            <!-- AI Planner -->
-            <section class="content-card ai-card" id="ai-planner">
-                <div>
-                    <span class="ai-label">SMART PLANNING</span>
-                    <h2>AI Event Planner</h2>
-                    <p>
-                        Get assistance with event planning, budget ideas
-                        and task organisation.
-                    </p>
+        <!-- My Events -->
+        <section id="panel-my-events" class="panel">
+            <header class="topbar"><div class="topbar-left"><h1>My Events</h1><p>Manage and coordinate your planned events.</p></div><div class="topbar-right"><button class="btn-primary" data-tab="create-event"><i class="fas fa-plus"></i> New Event</button></div></header>
+            <div class="filter-bar">
+                <input type="text" id="event-search" placeholder="Search events..." class="search-input">
+                <select id="filter-type" class="filter-select"><option value="">All Types</option><option>Birthday Party</option><option>Wedding</option><option>Corporate Event</option><option>Conference</option><option>Product Launch</option><option>Gala Dinner</option><option>College Event</option><option>Workshop</option><option>Other</option></select>
+                <select id="filter-status" class="filter-select"><option value="">All Status</option><option value="upcoming">Upcoming</option><option value="completed">Completed</option></select>
+            </div>
+            <div id="events-grid" class="events-grid"></div>
+        </section>
+
+        <!-- AI Planner -->
+        <section id="panel-ai-planner" class="panel">
+            <header class="topbar"><div class="topbar-left"><h1>AI Planner</h1><p>Agentic AI coordination — real intelligence, real results.</p></div></header>
+            <div class="content-card ai-selector-card">
+                <div class="ai-selector">
+                    <div style="flex:1"><label class="ai-select-label" for="ai-event-select">Select Event to Plan</label><select id="ai-event-select" class="ai-event-select"><option value="">— Choose an event —</option></select></div>
+                    <button class="btn-primary btn-gold btn-run-ai" id="btn-run-ai"><i class="fas fa-robot"></i> Run AI Planner</button>
                 </div>
+            </div>
+            <div class="ai-console-container" id="ai-console-container">
+                <div class="ai-idle-state" id="ai-idle-state">
+                    <div class="ai-idle-icon"><i class="fas fa-robot"></i></div>
+                    <h3>AI Planner Ready</h3>
+                    <p>Select an event and run the planner to generate an event plan.</p>
+                    <div class="agent-preview-grid">
+                        <div class="agent-preview"><i class="fas fa-building"></i><span>Venue Scout</span></div>
+                        <div class="agent-preview"><i class="fas fa-handshake"></i><span>Vendor Negotiator</span></div>
+                        <div class="agent-preview"><i class="fas fa-coins"></i><span>Budget Optimizer</span></div>
+                        <div class="agent-preview"><i class="fas fa-envelope"></i><span>Guest Comms</span></div>
+                        <div class="agent-preview"><i class="fas fa-list-check"></i><span>Task Coordinator</span></div>
+                    </div>
+                </div>
+                <div class="ai-active-console" id="ai-active-console" style="display:none">
+                    <div class="console-header"><span class="console-title"><span class="console-dot"></span>AI Agent Console — <span id="console-event-name">Event</span></span><button class="console-clear-btn" id="btn-clear-console" title="Clear console"><i class="fas fa-times"></i></button></div>
+                    <div class="console-body" id="console-body"></div>
+                </div>
+            </div>
+            <div id="ai-plan-results" class="ai-plan-results" style="display:none">
+                <div class="plan-results-header"><h3><i class="fas fa-wand-magic-sparkles"></i> Generated Event Plan</h3><button class="btn-ghost btn-sm" id="btn-toggle-plan"><i class="fas fa-chevron-down" id="toggle-icon"></i></button></div>
+                <div class="plan-results-body" id="plan-results-body"></div>
+            </div>
+        </section>
 
-                <button class="secondary-btn" id="aiPlannerBtn">
-                    Explore AI Planner
-                </button>
-            </section>
+        <!-- Guests -->
+        <section id="panel-guests" class="panel">
+            <header class="topbar"><div class="topbar-left"><h1>Guest Management</h1><p>Track RSVPs and manage guest communications.</p></div></header>
+            <div class="content-card" style="margin-bottom:20px"><div class="form-group"><label for="guest-event-select">Select Event</label><select id="guest-event-select" style="max-width:400px"><option value="">— Select an event —</option></select></div></div>
 
-            <footer>
-                <p>© 2026 EventOrbit | Agentic AI Event Planner & Coordinator</p>
-            </footer>
+            <div id="guest-content" style="display:none">
+                <div class="rsvp-stats">
+                    <div class="rsvp-stat confirmed"><h3 id="rsvp-confirmed">0</h3><p>Confirmed</p></div>
+                    <div class="rsvp-stat pending"><h3 id="rsvp-pending">0</h3><p>Pending</p></div>
+                    <div class="rsvp-stat declined"><h3 id="rsvp-declined">0</h3><p>Declined</p></div>
+                    <div class="rsvp-stat total"><h3 id="rsvp-total">0</h3><p>Total Guests</p></div>
+                </div>
+                <div class="guests-layout">
+                    <div class="content-card">
+                        <div class="section-heading"><div><h2>Add Guest</h2></div></div>
+                        <div class="form-grid">
+                            <div class="form-group"><label for="g-name">Full Name *</label><input type="text" id="g-name" required placeholder="Guest full name"></div>
+                            <div class="form-group"><label for="g-email">Email</label><input type="email" id="g-email" placeholder="guest@email.com"></div>
+                            <div class="form-group"><label for="g-phone">Phone</label><input type="tel" id="g-phone" placeholder="+91 00000 00000"></div>
+                            <div class="form-group"><label for="g-rsvp">RSVP Status</label><select id="g-rsvp"><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="declined">Declined</option></select></div>
+                        </div>
+                        <button class="btn-primary" id="btn-add-guest" style="margin-top:16px"><i class="fas fa-user-plus"></i> Add Guest</button>
+                    </div>
+                    <div class="content-card ai-reminder-card">
+                        <div class="ai-label-small">AI POWERED</div><h3>Send Smart Reminders</h3>
+                        <p>Generate reminder drafts for pending guests.</p>
+                        <button class="btn-primary btn-gold" id="btn-send-reminders"><i class="fas fa-paper-plane"></i> Generate AI Reminders</button>
+                        <div id="reminder-output" class="reminder-output" style="display:none"></div>
+                    </div>
+                </div>
+                <div class="content-card">
+                    <div class="section-heading"><div><h2>Guest List</h2></div><select id="filter-rsvp" class="filter-select-sm"><option value="">All Guests</option><option value="confirmed">Confirmed</option><option value="pending">Pending</option><option value="declined">Declined</option></select></div>
+                    <div style="overflow-x:auto"><table class="guest-table"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>RSVP</th><th>Action</th></tr></thead><tbody id="guest-tbody"><tr><td colspan="5" class="table-empty">No guests added yet.</td></tr></tbody></table></div>
+                </div>
+            </div>
+            <div id="guest-empty-state" class="empty-state-full"><i class="fas fa-users-slash"></i><h3>No Event Selected</h3><p>Select an event above to manage its guest list.</p></div>
+        </section>
 
-        </main>
+        <!-- Budget -->
+        <section id="panel-budget" class="panel">
+            <header class="topbar"><div class="topbar-left"><h1>Budget Tracker</h1><p>Manage expenses and monitor budget allocation.</p></div></header>
+            <div class="content-card" style="margin-bottom:20px"><div class="form-group"><label for="budget-event-select">Select Event</label><select id="budget-event-select" style="max-width:400px"><option value="">— Select an event —</option></select></div></div>
+
+            <div id="budget-content" style="display:none">
+                <div class="budget-overview-grid">
+                    <div class="content-card"><div class="section-heading"><div><h2>Budget Allocation</h2></div></div><div class="chart-container"><canvas id="budget-chart" width="220" height="220"></canvas><div class="chart-legend" id="budget-legend"></div></div></div>
+                    <div class="content-card"><div class="section-heading"><div><h2>Spend by Category</h2></div></div><div id="budget-categories" class="budget-categories"></div><button class="btn-secondary btn-sm" id="btn-ai-budget" style="margin-top:18px"><i class="fas fa-robot"></i> AI Budget Analysis</button></div>
+                </div>
+                <div class="content-card">
+                    <div class="section-heading"><div><h2>Add Expense</h2></div><div class="budget-summary"><span>Spent: <strong id="exp-total">₹0</strong></span><span style="margin-left:16px">Remaining: <strong id="exp-remaining">₹0</strong></span></div></div>
+                    <div class="expense-form-row">
+                        <div class="form-group" style="flex:2"><label for="exp-desc">Description</label><input type="text" id="exp-desc" placeholder="Expense description"></div>
+                        <div class="form-group" style="flex:1"><label for="exp-category">Category</label><select id="exp-category"><option value="venue">Venue</option><option value="catering">Catering</option><option value="decor">Decor</option><option value="av">AV &amp; Tech</option><option value="misc">Miscellaneous</option></select></div>
+                        <div class="form-group" style="flex:1"><label for="exp-amount">Amount (₹)</label><input type="number" id="exp-amount" min="0" placeholder="0"></div>
+                        <div class="form-group" style="flex:0 0 auto;justify-content:flex-end"><label>&nbsp;</label><button class="btn-primary" id="btn-add-expense"><i class="fas fa-plus"></i> Add</button></div>
+                    </div>
+                    <div class="section-heading" style="margin-top:28px"><div><h2>Expense Log</h2></div></div>
+                    <div style="overflow-x:auto"><table class="guest-table"><thead><tr><th>Description</th><th>Category</th><th>Amount</th><th>Date</th><th>Action</th></tr></thead><tbody id="expense-tbody"><tr><td colspan="5" class="table-empty">No expenses logged yet.</td></tr></tbody></table></div>
+                    <div id="ai-budget-analysis" class="ai-analysis-box" style="display:none"></div>
+                </div>
+            </div>
+            <div id="budget-empty-state" class="empty-state-full"><i class="fas fa-wallet"></i><h3>No Event Selected</h3><p>Select an event to manage and track its budget.</p></div>
+        </section>
+
+        <!-- Analytics -->
+        <section id="panel-analytics" class="panel">
+            <header class="topbar"><div class="topbar-left"><h1>Analytics</h1><p>Event insights, metrics, and AI reports.</p></div></header>
+            <div class="content-card" style="margin-bottom:20px">
+                <div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap">
+                    <div class="form-group" style="flex:1;min-width:260px"><label for="analytics-event-select">Select Event</label><select id="analytics-event-select"><option value="">— Select an event —</option></select></div>
+                    <button class="btn-primary btn-gold" id="btn-generate-report" style="flex-shrink:0"><i class="fas fa-wand-magic-sparkles"></i> Generate AI Report</button>
+                </div>
+            </div>
+            <div id="analytics-content" style="display:none">
+                <div class="stats-grid">
+                    <div class="stat-card"><div class="stat-icon"><i class="fas fa-users"></i></div><div class="stat-info"><p class="stat-label">RSVP Confirmation Rate</p><h2 class="stat-value" id="an-attendance">—</h2></div></div>
+                    <div class="stat-card"><div class="stat-icon upcoming"><i class="fas fa-coins"></i></div><div class="stat-info"><p class="stat-label">Budget Utilization</p><h2 class="stat-value" id="an-budget-util">—</h2></div></div>
+                    <div class="stat-card"><div class="stat-icon guests"><i class="fas fa-bolt"></i></div><div class="stat-info"><p class="stat-label">Efficiency Score</p><h2 class="stat-value" id="an-efficiency">—</h2></div></div>
+                    <div class="stat-card"><div class="stat-icon budget"><i class="fas fa-trophy"></i></div><div class="stat-info"><p class="stat-label">Overall Rating</p><h2 class="stat-value" id="an-rating">—</h2></div></div>
+                </div>
+                <div class="analytics-grid">
+                    <div class="content-card"><div class="section-heading"><div><h2>Budget vs Actual Spend</h2></div></div><canvas id="analytics-chart" width="460" height="240"></canvas></div>
+                    <div class="content-card"><div class="section-heading"><div><h2>RSVP Breakdown</h2></div></div><div class="rsvp-chart-wrap"><canvas id="rsvp-chart" width="200" height="200"></canvas><div id="rsvp-chart-legend" class="chart-legend"></div></div></div>
+                </div>
+                <div id="ai-report-container" class="content-card ai-report" style="display:none"><div class="ai-report-header"><div><div class="ai-label-small"><i class="fas fa-sparkles"></i> EVENTORBIT AI INSIGHTS</div>
+               <h2>Event Performance Report</h2>
+               <p>AI-powered analysis and recommendations for your event.</p>
+            </div>
+            <div class="ai-report-icon">
+                <i class="fas fa-chart-line"></i>
+            </div>
+        </div>
+        <div class="ai-report-divider"></div>
+        <div id="ai-report-content" class="ai-report-content">
+
+        </div>
+
+<div class="ai-report-actions">
+    <button type="button" id="btn-download-report" class="btn-primary btn-gold">
+        <i class="fas fa-file-pdf"></i>
+        Download Report as PDF
+    </button>
+</div>
+
+        <div class="ai-report-footer">
+        <i class="fas fa-robot"></i>
+        Generated by EventOrbit AI
     </div>
 
-    <script src="script.js"></script>
+</div>
+
+            <div id="analytics-empty-state" class="empty-state-full"><i class="fas fa-chart-bar"></i><h3>Select an Event</h3><p>Choose an event to view analytics and generate your report.</p></div>
+        </section>
+
+        <footer class="app-footer"><p>© 2026 EventOrbit | Agentic AI Event Planner &amp; Coordinator | Powered by Groq AI</p></footer>
+    </main>
+</div>
+
+<script src="script.js"></script>
 </body>
 </html>
