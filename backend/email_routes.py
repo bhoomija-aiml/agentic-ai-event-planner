@@ -12,8 +12,6 @@ from database import events_col, guests_col
 router = APIRouter(prefix="/api/email", tags=["Email"])
 logger = logging.getLogger(__name__)
 
-RESEND_URL = "https://api.resend.com/emails"
-
 
 class EmailReminderRequest(BaseModel):
     eventId: str
@@ -22,39 +20,42 @@ class EmailReminderRequest(BaseModel):
     message: str
 
 
-async def send_one_email(receiver, subject, body):
-    api_key = os.getenv("RESEND_API_KEY")
+async def send_one_email(receiver, subject, message):
+    script_url = os.getenv("GOOGLE_SCRIPT_URL")
+    secret = os.getenv("GOOGLE_SCRIPT_SECRET")
 
-    if not api_key:
-        raise Exception("Resend API key is not configured.")
+    if not script_url or not secret:
+        raise Exception("Google email service is not configured.")
 
-    payload = {
-        "from": "EventOrbit <onboarding@resend.dev>",
-        "to": [receiver],
-        "subject": subject,
-        "text": body
-    }
+    async with httpx.AsyncClient(
+        timeout=30,
+        follow_redirects=True
+    ) as client:
 
-    async with httpx.AsyncClient(timeout=30) as client:
         response = await client.post(
-            RESEND_URL,
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json"
-            },
-            json=payload
+            script_url,
+            json={
+                "token": secret,
+                "to": receiver,
+                "subject": subject,
+                "message": message
+            }
         )
 
         response.raise_for_status()
+        result = response.json()
+
+        if not result.get("success"):
+            raise Exception("Google email service rejected the request.")
 
 
 @router.post("/send-reminders")
 async def send_email_reminders(body: EmailReminderRequest):
 
-    if not os.getenv("RESEND_API_KEY"):
+    if not os.getenv("GOOGLE_SCRIPT_URL") or not os.getenv("GOOGLE_SCRIPT_SECRET"):
         raise HTTPException(
             status_code=500,
-            detail="Resend API key is not configured."
+            detail="Google email service is not configured."
         )
 
     event = await events_col.find_one({"id": body.eventId})
@@ -112,7 +113,7 @@ async def send_email_reminders(body: EmailReminderRequest):
                 "name": guest.get("name", "Guest"),
                 "email": receiver,
                 "status": "failed",
-                "message": "Email could not be sent. Check Resend configuration."
+                "message": "Email could not be sent. Check Google Apps Script configuration."
             })
 
     return {
