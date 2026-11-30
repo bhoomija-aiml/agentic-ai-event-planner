@@ -45,8 +45,9 @@ async def send_one_email(receiver, subject, message):
         response.raise_for_status()
         result = response.json()
 
-        if not result.get("success"):
-            raise Exception("Google email service rejected the request.")
+    if not result.get("success"):
+            error_message = result.get("message", "Unknown error")
+            raise Exception(f"Google Apps Script error: {error_message}")
 
 
 @router.post("/send-reminders")
